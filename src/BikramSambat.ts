@@ -7,6 +7,15 @@ interface DateObject {
     day: number
 }
 
+/**
+ * Number of days in each month (Baisakh..Chaitra) for years where the month references in
+ * Config do not match the published calendar (Nepal Panchanga Nirnayak Samiti).
+ */
+const correctedMonthDays: { [year: number]: number[] } = {
+    2082: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+    2083: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+}
+
 export default class BikramSambat {
     private dateType: string = "AD"
     private date: DateObject = { year: 0, month: 0, day: 0 }
@@ -91,6 +100,7 @@ export default class BikramSambat {
     private totalDaysSince(): number {
         const { year: bsYear, month: bsMonth, day: bsDay } = this.date
         const extraMonthDays2082 = new Set([2, 4, 7, 8, 10])
+        const extraMonthDays2083 = new Set([7, 8, 10])
         let totalDays = 0
         const diffInYears = bsYear - Config.minBSYear
 
@@ -111,6 +121,8 @@ export default class BikramSambat {
         } else if (bsYear === 2088 && bsMonth > 5) {
             totalDays += bsDay - 4
         } else if (bsYear === 2082 && extraMonthDays2082.has(bsMonth)) {
+            totalDays += bsDay + 1
+        } else if (bsYear === 2083 && extraMonthDays2083.has(bsMonth)) {
             totalDays += bsDay + 1
         } else {
             totalDays += bsDay
@@ -168,6 +180,10 @@ export default class BikramSambat {
      * @param bsMonth
      */
     private daysInBsMonth(bsYear: number, bsMonth: number): number {
+        if (correctedMonthDays[bsYear]) {
+            return correctedMonthDays[bsYear][bsMonth - 1]
+        }
+
         const totalYears = bsYear + 1 - Config.minBSYear
         const monthData = Config.monthReferences[bsMonth - 1]
 
